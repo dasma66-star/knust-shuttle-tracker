@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+
+      .container{
+        display: flex;
+        height : calc(100vh - 50px);
+        
+
+      }
+
+      .sidebar{
+        width: 200px;
+        background-color: rgb(254, 254, 254);
+      }
+
+      .map{
+        
+        flex: 1;
+       
+      }
+
+      .navbar{
+        background-color: #006400;
+        display : flex;
+        padding: 10px;
+        
+      }
+
+      .title{
+        color: gold;
+        
+
+      }
+
+      .shuttle-card{
+        background-color: aquamarine;
+        margin: 10px;
+        padding : 10px;
+        border-radius: 20px;
+        border-left: 4px solid rgb(00, 64 ,00);
+      }
+
+      .menu-btn{
+        cursor: pointer;
+        background: none;
+        border: none;
+        color: gold;
+        padding: 5px 10px;
+        font-size: 35px;
+        transition: color 0.3s ease;
+       
+      }
+
+      .menu-btn:hover{
+        color:white;
+      }
+
+      .sidebar-title{
+        background-color: #006400;
+        color: gold;
+        padding: 15px;
+        font-weight: bold;
+        text-align: center;
+      }
+    
+      .status-dot{
+        display: inline-block;
+        width : 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-left: 5px;
+
+      }
+
+      .active{
+        background-color: #00cc00;
+      }
+
+      .inactive{
+        background-color: red;
+      }
+
+
+
+
+
+
+
+
+
+    </style>
+    <title>
+        KNUST SHUTTLE TRACKER
+    </title>
+  </head>
+  <body>
+    
+
+    <nav class="navbar">
+      <button class="menu-btn">
+        ☰
+      </button>
+      <h1 class="title">
+        KNUST Shuttle Tracker
+      </h1>
+    </nav>
+    <div class="container">
+
+       <div class="sidebar">
+        <div class="sidebar-title">
+          🚌 Live Shuttles
+        </div>
+
+       <div class="shuttle-card">
+          <h3>
+            🚌 Shuttle 1 <span class="status-dot active"></span>
+            
+          </h3>
+          <p>
+              Route: COMMERCIAL AREA → KSB
+          </p>
+          <p>
+            ETA : 15 mins
+          </p>
+          <p>
+            Capacity: Available
+          </p>
+       </div> 
+       <div class="shuttle-card">
+          <h3>
+            🚌 Shuttle 2 <span class="status-dot inactive"></span>
+            
+          </h3>
+          <p>
+              Route: KSB → BRUNIA
+          </p>
+          <p>
+            ETA : 20 mins
+          </p>
+          <p>
+            Capacity: Full
+          </p>
+        </div>
+
+       </div>
+
+     
+
+     <div class="map">
+        <iframe src=
+          "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3387.4327017224814!2d-1.5745595037229512!3d6.675674077203815!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xfdb946c39956a09%3A0x67868ca2b098015f!2sKwame%20Nkrumah%20University%20of%20Science%20and%20Technology%2C%20Kumasi!5e0!3m2!1sen!2sgh!4v1772736752072!5m2!1sen!2sgh"
+          width="100%"
+          height="100%" 
+          style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
+        </iframe>
+     
+     </div>
+
+   
+
+    </div>
+    <script>
+      //Find the button in the HTML
+      const button = document.querySelector(".menu-btn");
+      
+      //find the sidebar in the html
+      const sidebar = document.querySelector(".sidebar");
+        // when a button is clicked, run a function 
+      button.addEventListener("click", function() {
+        // check if sidebar is hidden
+        if(sidebar.style.display === "none") {
+          sidebar.style.display = "block"; // shows it 
+        } else {
+          sidebar.style.display = "none"; //hides it
+        }
+      });
+    </script>
+  </body>
+</html>
