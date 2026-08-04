@@ -1,181 +1,510 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <style>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KNUST Shuttle Tracker</title>
 
-      .container{
-        display: flex;
-        height : calc(100vh - 50px);
-        
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-      }
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-      .sidebar{
-        width: 200px;
-        background-color: rgb(254, 254, 254);
-      }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
 
-      .map{
-        
-        flex: 1;
-       
-      }
+    /* ── Navbar ── */
+    .navbar {
+      background: #006400;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      height: 50px;
+      gap: 10px;
+      flex-shrink: 0;
+      z-index: 1000;
+    }
 
-      .navbar{
-        background-color: #006400;
-        display : flex;
-        padding: 10px;
-        
-      }
+    .menu-btn {
+      background: none;
+      border: none;
+      color: gold;
+      font-size: 26px;
+      cursor: pointer;
+      line-height: 1;
+      transition: color 0.2s;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .menu-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
 
-      .title{
-        color: gold;
-        
+    .title {
+      color: gold;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
 
-      }
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-      .shuttle-card{
-        background-color: aquamarine;
-        margin: 10px;
-        padding : 10px;
-        border-radius: 20px;
-        border-left: 4px solid rgb(00, 64 ,00);
-      }
+    .live-badge {
+      background: #00cc00;
+      color: #003300;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+      letter-spacing: 0.5px;
+    }
 
-      .menu-btn{
-        cursor: pointer;
-        background: none;
-        border: none;
-        color: gold;
-        padding: 5px 10px;
-        font-size: 35px;
-        transition: color 0.3s ease;
-       
-      }
+    /* ── Main layout ── */
+    .container {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
 
-      .menu-btn:hover{
-        color:white;
-      }
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px;
+      background: #fff;
+      border-right: 1px solid #e0e0e0;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.3s ease;
+      flex-shrink: 0;
+      z-index: 500;
+      overflow-y: auto;
+    }
 
-      .sidebar-title{
-        background-color: #006400;
-        color: gold;
-        padding: 15px;
-        font-weight: bold;
-        text-align: center;
-      }
-    
-      .status-dot{
-        display: inline-block;
-        width : 10px;
-        height: 10px;
-        border-radius: 50%;
-        margin-left: 5px;
+    .sidebar.hidden {
+      transform: translateX(-100%);
+      position: absolute;
+      height: 100%;
+    }
 
-      }
+    .sidebar-title {
+      background: #006400;
+      color: gold;
+      padding: 12px 15px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.4px;
+    }
 
-      .active{
-        background-color: #00cc00;
-      }
+    /* Shuttle cards */
+    .shuttle-card {
+      margin: 10px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid #e8e8e8;
+      background: #fafafa;
+      transition: box-shadow 0.2s;
+    }
+    .shuttle-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 
-      .inactive{
-        background-color: red;
-      }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
 
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #222;
+    }
 
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .active   { background: #00cc00; box-shadow: 0 0 0 3px #ccffcc; }
+    .inactive { background: #ff3333; box-shadow: 0 0 0 3px #ffd5d5; }
+    .waiting  { background: #f59e0b; box-shadow: 0 0 0 3px #fef3c7; }
 
+    .card-info {
+      font-size: 11.5px;
+      color: #555;
+      line-height: 1.7;
+    }
 
+    .route-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      margin-top: 5px;
+    }
+    .tag-brunei     { background: #e8f5e9; color: #1a6b1a; }
+    .tag-commercial { background: #fff3e0; color: #b45309; }
 
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #999;
+      padding: 10px 14px 4px;
+      text-transform: uppercase;
+    }
 
+    /* Toggle button (always visible on map edge) */
+    .toggle-btn {
+      position: absolute;
+      top: 50%;
+      left: 240px;
+      transform: translateY(-50%);
+      z-index: 600;
+      background: #006400;
+      color: gold;
+      border: none;
+      width: 22px;
+      height: 44px;
+      border-radius: 0 8px 8px 0;
+      cursor: pointer;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: left 0.3s ease, background 0.2s;
+      box-shadow: 2px 0 6px rgba(0,0,0,0.15);
+    }
+    .toggle-btn:hover { background: #005000; }
+    .toggle-btn.collapsed { left: 0; }
 
+    /* ── Map ── */
+    #map {
+      flex: 1;
+      z-index: 1;
+    }
 
+    /* Legend */
+    .map-legend {
+      background: white;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      line-height: 1.8;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.15);
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #333;
+    }
+    .legend-line {
+      width: 22px;
+      height: 4px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body>
 
-    </style>
-    <title>
-        KNUST SHUTTLE TRACKER
-    </title>
-  </head>
-  <body>
-    
+<nav class="navbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Toggle sidebar">☰</button>
+  <h1 class="title">KNUST Shuttle Tracker</h1>
+  <div class="nav-right">
+    <span class="live-badge">● LIVE</span>
+  </div>
+</nav>
 
-    <nav class="navbar">
-      <button class="menu-btn">
-        ☰
-      </button>
-      <h1 class="title">
-        KNUST Shuttle Tracker
-      </h1>
-    </nav>
-    <div class="container">
+<div class="container">
 
-       <div class="sidebar">
-        <div class="sidebar-title">
-          🚌 Live Shuttles
-        </div>
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-title">🚌 Live Shuttles (7)</div>
 
-       <div class="shuttle-card">
-          <h3>
-            🚌 Shuttle 1 <span class="status-dot active"></span>
-            
-          </h3>
-          <p>
-              Route: COMMERCIAL AREA → KSB
-          </p>
-          <p>
-            ETA : 15 mins
-          </p>
-          <p>
-            Capacity: Available
-          </p>
-       </div> 
-       <div class="shuttle-card">
-          <h3>
-            🚌 Shuttle 2 <span class="status-dot inactive"></span>
-            
-          </h3>
-          <p>
-              Route: KSB → BRUNIA
-          </p>
-          <p>
-            ETA : 20 mins
-          </p>
-          <p>
-            Capacity: Full
-          </p>
-        </div>
+    <div class="section-label">Brunei Route</div>
 
-       </div>
-
-     
-
-     <div class="map">
-        <iframe src=
-          "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3387.4327017224814!2d-1.5745595037229512!3d6.675674077203815!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xfdb946c39956a09%3A0x67868ca2b098015f!2sKwame%20Nkrumah%20University%20of%20Science%20and%20Technology%2C%20Kumasi!5e0!3m2!1sen!2sgh!4v1772736752072!5m2!1sen!2sgh"
-          width="100%"
-          height="100%" 
-          style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-        </iframe>
-     
-     </div>
-
-   
-
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 1</span>
+        <span class="status-dot active"></span>
+      </div>
+      <div class="card-info">
+        Brunei Stop → Pentecost → Business School<br>
+        ETA next stop: <strong>5 mins</strong><br>
+        Capacity: Available
+      </div>
+      <span class="route-tag tag-brunei">Brunei Route</span>
     </div>
-    <script>
-      //Find the button in the HTML
-      const button = document.querySelector(".menu-btn");
-      
-      //find the sidebar in the html
-      const sidebar = document.querySelector(".sidebar");
-        // when a button is clicked, run a function 
-      button.addEventListener("click", function() {
-        // check if sidebar is hidden
-        if(sidebar.style.display === "none") {
-          sidebar.style.display = "block"; // shows it 
-        } else {
-          sidebar.style.display = "none"; //hides it
-        }
-      });
-    </script>
-  </body>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 2</span>
+        <span class="status-dot waiting"></span>
+      </div>
+      <div class="card-info">
+        Business School → Brunei Stop<br>
+        ETA next stop: <strong>12 mins</strong><br>
+        Capacity: Full
+      </div>
+      <span class="route-tag tag-brunei">Brunei Route</span>
+    </div>
+
+    <div class="section-label">Commercial Route</div>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 3</span>
+        <span class="status-dot active"></span>
+      </div>
+      <div class="card-info">
+        Commercial Area → KSB<br>
+        ETA next stop: <strong>8 mins</strong><br>
+        Capacity: Available
+      </div>
+      <span class="route-tag tag-commercial">Commercial Route</span>
+    </div>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 4</span>
+        <span class="status-dot active"></span>
+      </div>
+      <div class="card-info">
+        Commercial Area → KSB<br>
+        ETA next stop: <strong>15 mins</strong><br>
+        Capacity: Available
+      </div>
+      <span class="route-tag tag-commercial">Commercial Route</span>
+    </div>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 5</span>
+        <span class="status-dot inactive"></span>
+      </div>
+      <div class="card-info">
+        KSB → Commercial Area<br>
+        ETA next stop: <strong>20 mins</strong><br>
+        Capacity: Full
+      </div>
+      <span class="route-tag tag-commercial">Commercial Route</span>
+    </div>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 6</span>
+        <span class="status-dot active"></span>
+      </div>
+      <div class="card-info">
+        Commercial Area → KSB<br>
+        ETA next stop: <strong>3 mins</strong><br>
+        Capacity: Available
+      </div>
+      <span class="route-tag tag-commercial">Commercial Route</span>
+    </div>
+
+    <div class="shuttle-card">
+      <div class="card-header">
+        <span class="card-title">🚌 Shuttle 7</span>
+        <span class="status-dot waiting"></span>
+      </div>
+      <div class="card-info">
+        KSB → Commercial Area<br>
+        ETA next stop: <strong>18 mins</strong><br>
+        Capacity: Available
+      </div>
+      <span class="route-tag tag-commercial">Commercial Route</span>
+    </div>
+
+  </div>
+
+  <!-- Sidebar toggle button -->
+  <button class="toggle-btn" id="toggleBtn" aria-label="Collapse sidebar">‹</button>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+</div>
+
+<script>
+// ── Sidebar toggle ──
+const sidebar   = document.getElementById('sidebar');
+const toggleBtn = document.getElementById('toggleBtn');
+const menuBtn   = document.getElementById('menuBtn');
+
+let sidebarOpen = localStorage.getItem('sidebarVisible') !== 'false';
+
+function setSidebar(open) {
+  sidebarOpen = open;
+  sidebar.classList.toggle('hidden', !open);
+  toggleBtn.classList.toggle('collapsed', !open);
+  toggleBtn.textContent = open ? '‹' : '›';
+  localStorage.setItem('sidebarVisible', open);
+  // Let Leaflet resize after animation
+  setTimeout(() => map.invalidateSize(), 310);
+}
+
+setSidebar(sidebarOpen);
+toggleBtn.addEventListener('click', () => setSidebar(!sidebarOpen));
+menuBtn.addEventListener('click',   () => setSidebar(!sidebarOpen));
+
+// ── Map setup ──
+const map = L.map('map', {
+  center: [6.6745, -1.5716],
+  zoom: 15,
+  zoomControl: true
+});
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom: 19
+}).addTo(map);
+
+// ── Campus boundary ──
+const campusBoundary = [
+  [6.6830, -1.5720], [6.6828, -1.5660], [6.6800, -1.5595],
+  [6.6760, -1.5575], [6.6700, -1.5590], [6.6660, -1.5630],
+  [6.6655, -1.5690], [6.6680, -1.5745], [6.6720, -1.5760],
+  [6.6780, -1.5750], [6.6830, -1.5720]
+];
+L.polygon(campusBoundary, {
+  color: '#006400', weight: 2.5, fillColor: '#006400', fillOpacity: 0.06
+}).addTo(map).bindPopup('<b>KNUST Campus</b>');
+
+// ── Bus stops ──
+const stops = {
+  brunei:        { latlng: [6.6820, -1.5715], name: 'Brunei Bus Stop',        route: 'Brunei' },
+  pentecost:     { latlng: [6.6755, -1.5670], name: 'Pentecost Bus Stop',     route: 'Brunei' },
+  businessSchool:{ latlng: [6.6695, -1.5640], name: 'Business School Stop',   route: 'Brunei' },
+  commercial:    { latlng: [6.6680, -1.5745], name: 'Commercial Area Stop',   route: 'Commercial' },
+  ksb:           { latlng: [6.6710, -1.5700], name: 'KSB Stop',               route: 'Commercial' }
+};
+
+function stopIcon(color) {
+  return L.divIcon({
+    html: `<div style="
+      width:14px;height:14px;border-radius:50%;
+      background:${color};border:2.5px solid #fff;
+      box-shadow:0 1px 4px rgba(0,0,0,0.3)"></div>`,
+    className: '', iconAnchor: [7, 7]
+  });
+}
+
+Object.values(stops).forEach(s => {
+  const color = s.route === 'Brunei' ? '#1a6b1a' : '#f59e0b';
+  L.marker(s.latlng, { icon: stopIcon(color) })
+    .addTo(map)
+    .bindPopup(`<b>${s.name}</b><br><small>${s.route} Route</small>`);
+});
+
+// ── Shuttle marker ──
+function shuttleIcon(color, label) {
+  return L.divIcon({
+    html: `<div style="
+      background:${color};color:#fff;
+      width:34px;height:34px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-size:17px;border:2.5px solid #fff;
+      box-shadow:0 2px 6px rgba(0,0,0,0.35);
+      cursor:pointer" title="${label}">🚌</div>`,
+    className: '', iconAnchor: [17, 17]
+  });
+}
+
+// ── Road-snapped route fetch ──
+async function getRoadRoute(waypoints) {
+  const coords = waypoints.map(p => `${p[1]},${p[0]}`).join(';');
+  const url = `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`;
+  try {
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (data.routes && data.routes[0]) {
+      return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+    }
+  } catch(e) {
+    console.warn('OSRM error, falling back to straight line:', e);
+  }
+  // fallback: straight lines
+  return waypoints;
+}
+
+// ── Draw routes ──
+async function drawRoutes() {
+  // Brunei route: Brunei → Pentecost → Business School → back
+  const bruneiWaypoints = [
+    stops.brunei.latlng,
+    stops.pentecost.latlng,
+    stops.businessSchool.latlng
+  ];
+  const bruneiCoords = await getRoadRoute(bruneiWaypoints);
+  L.polyline(bruneiCoords, {
+    color: '#1a6b1a', weight: 5, opacity: 0.85, lineJoin: 'round'
+  }).addTo(map).bindPopup('<b>Brunei Route</b><br>Brunei → Pentecost → Business School');
+
+  // Commercial route: Commercial Area → KSB → back
+  const commercialWaypoints = [
+    stops.commercial.latlng,
+    stops.ksb.latlng
+  ];
+  const commercialCoords = await getRoadRoute(commercialWaypoints);
+  L.polyline(commercialCoords, {
+    color: '#f59e0b', weight: 5, opacity: 0.85, lineJoin: 'round'
+  }).addTo(map).bindPopup('<b>Commercial Route</b><br>Commercial Area → KSB');
+}
+
+// ── Place shuttle markers (simulated positions) ──
+const shuttleData = [
+  { id: 1, pos: stops.brunei.latlng,         color: '#1a6b1a', label: 'Shuttle 1 — Brunei Route',     status: 'active' },
+  { id: 2, pos: stops.businessSchool.latlng,  color: '#1a6b1a', label: 'Shuttle 2 — Brunei Route',     status: 'waiting' },
+  { id: 3, pos: stops.commercial.latlng,       color: '#f59e0b', label: 'Shuttle 3 — Commercial Route', status: 'active' },
+  { id: 4, pos: [6.6692, -1.5720],            color: '#f59e0b', label: 'Shuttle 4 — Commercial Route', status: 'active' },
+  { id: 5, pos: stops.ksb.latlng,             color: '#cc0000', label: 'Shuttle 5 — Commercial Route', status: 'inactive' },
+  { id: 6, pos: [6.6705, -1.5732],            color: '#f59e0b', label: 'Shuttle 6 — Commercial Route', status: 'active' },
+  { id: 7, pos: [6.6718, -1.5695],            color: '#f59e0b', label: 'Shuttle 7 — Commercial Route', status: 'waiting' }
+];
+
+shuttleData.forEach(s => {
+  const statusColor = s.status === 'active' ? s.color : s.status === 'inactive' ? '#cc0000' : '#f59e0b';
+  L.marker(s.pos, { icon: shuttleIcon(statusColor, s.label) })
+    .addTo(map)
+    .bindPopup(`<b>${s.label}</b><br>Status: ${s.status}`);
+});
+
+// ── Legend ──
+const legend = L.control({ position: 'bottomright' });
+legend.onAdd = () => {
+  const div = L.DomUtil.create('div', 'map-legend');
+  div.innerHTML = `
+    <div class="legend-row"><div class="legend-line" style="background:#1a6b1a"></div> Brunei Route</div>
+    <div class="legend-row"><div class="legend-line" style="background:#f59e0b"></div> Commercial Route</div>
+    <div class="legend-row" style="margin-top:6px">
+      <span style="width:11px;height:11px;border-radius:50%;background:#00cc00;display:inline-block"></span> On time
+    </div>
+    <div class="legend-row">
+      <span style="width:11px;height:11px;border-radius:50%;background:#f59e0b;display:inline-block"></span> Approaching
+    </div>
+    <div class="legend-row">
+      <span style="width:11px;height:11px;border-radius:50%;background:#cc0000;display:inline-block"></span> Delayed
+    </div>`;
+  return div;
+};
+legend.addTo(map);
+
+// ── Init ──
+drawRoutes();
+</script>
+</body>
 </html>
